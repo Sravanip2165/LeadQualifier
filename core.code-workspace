@@ -1,0 +1,19 @@
+{
+  "folders": [
+    {
+      "path": "c:/Users/yasar/LeadQualifier"
+    }
+  ],
+  "settings": {
+    "eslint.workingDirectories": [
+      "c:/Users/yasar/LeadQualifier"
+    ],
+    "eslint.validate": [
+      "javascript",
+      "typescript"
+    ],
+    "eslint.options": {
+      "overrideConfigFile": "c:\\Users\\yasar\\LeadQualifier\\.eslintrc.json"
+    }
+  }
+}

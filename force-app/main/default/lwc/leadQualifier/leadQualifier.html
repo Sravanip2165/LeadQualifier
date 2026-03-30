@@ -1,0 +1,181 @@
+<template>
+  <lightning-card title="AI Lead Intelligence" icon-name="standard:einstein">
+
+    <!-- Loading overlay -->
+    <template if:true={isLoading}>
+      <div class="loading-overlay">
+        <div class="loader-ring"></div>
+        <p class="loader-stage">{loadingStage}</p>
+      </div>
+    </template>
+
+    <!-- Main container -->
+    <div class="lqi-root">
+
+      <!-- ── INPUT PANEL ─────────────────────────────────────────── -->
+      <div class="input-panel">
+        <div class="input-label">LinkedIn bio or prospect description</div>
+         <lightning-textarea
+    class="bio-input"
+    placeholder="Paste bio here… e.g. 'VP of Engineering at Acme Corp...'"
+    value={bioText}
+    onchange={handleInput}
+    rows="5">
+</lightning-textarea>
+
+        <!-- Bio stats -->
+        <div class="bio-stats">
+          <span>{wordCount} words</span>
+          <span class="dot">·</span>
+          <span class={signalStrengthClass}>{signalStrengthLabel}</span>
+        </div>
+
+        <button class={analyzeButtonClass} onclick={handleAnalyze} disabled={isLoading}>
+          <span if:false={isLoading}>Analyze lead</span>
+          <span if:true={isLoading}>Analyzing…</span>
+        </button>
+      </div>
+
+      <!-- ── RESULT DASHBOARD ────────────────────────────────────── -->
+      <template if:true={result}>
+        <div class="result-dashboard">
+
+          <!-- Header row -->
+          <div class="dash-header">
+            <div class="company-avatar">{companyInitials}</div>
+            <div class="dash-header-info">
+              <div class="company-name">{result.company}</div>
+              <div class="company-meta">{result.country} · {result.industry}</div>
+              <div class="enrichment-badge">
+                <span class="badge-dot"></span>
+                Enriched via {result.enrichmentSource}
+              </div>
+            </div>
+            <div class={scoreBadgeClass}>
+              {result.score}
+            </div>
+          </div>
+
+          <!-- Score ring + metrics -->
+          <div class="metrics-row">
+
+            <!-- Fit score ring -->
+            <div class="score-ring-wrap">
+              <svg class="score-ring" viewBox="0 0 80 80">
+                <circle cx="40" cy="40" r="32" fill="none" stroke-width="6" class="ring-bg"/>
+                <circle cx="40" cy="40" r="32" fill="none" stroke-width="6"
+                        class={ringStrokeClass}
+                        stroke-dasharray={ringDashArray}
+                        stroke-dashoffset="0"
+                        stroke-linecap="round"
+                        transform="rotate(-90 40 40)"/>
+                <text x="40" y="37" text-anchor="middle" class="ring-num">{result.fitScore}</text>
+                <text x="40" y="50" text-anchor="middle" class="ring-sub">/ 100</text>
+              </svg>
+              <div class="ring-label">Fit score</div>
+            </div>
+
+            <!-- Metric cards -->
+            <div class="metric-cards">
+              <div class="metric-card">
+                <div class="mc-label">Seniority</div>
+                <div class="mc-value">{result.seniority}</div>
+              </div>
+              <div class="metric-card">
+                <div class="mc-label">Budget signal</div>
+                <div class="mc-value">{result.budget}</div>
+              </div>
+              <div class="metric-card">
+                <div class="mc-label">Lead saved</div>
+                <div class={savedStatusClass}>{savedStatusText}</div>
+              </div>
+              <div class="metric-card">
+                <div class="mc-label">Task created</div>
+                <div class={taskStatusClass}>{taskStatusText}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab navigation -->
+          <div class="tab-nav">
+            <button class={tab1Class} onclick={showSignals}>
+              <span class="tab-icon">◎</span> Signals ({signalCount})
+            </button>
+            <button class={tab2Class} onclick={showOutreach}>
+              <span class="tab-icon">↗</span> Outreach
+            </button>
+            <button class={tab3Class} onclick={showReason}>
+              <span class="tab-icon">?</span> Why
+            </button>
+            <button class={tab4Class} onclick={showHistory}>
+              <span class="tab-icon">◷</span> History
+            </button>
+          </div>
+
+          <!-- Tab: Signals -->
+          <template if:true={isSignals}>
+            <div class="tab-pane">
+              <template for:each={signalItems} for:item="signal">
+                <div key={signal.id} class="signal-row">
+                  <span class="signal-dot"></span>
+                  <span class="signal-text">{signal.text}</span>
+                </div>
+              </template>
+            </div>
+          </template>
+
+          <!-- Tab: Outreach -->
+          <template if:true={isOutreach}>
+            <div class="tab-pane outreach-pane">
+              <div class="outreach-label">Recommended action</div>
+              <p class="outreach-body">{result.outreach}</p>
+              <div class="outreach-urgency">
+                <span class={urgencyDotClass}></span>
+                <span class="urgency-text">{urgencyText}</span>
+              </div>
+            </div>
+          </template>
+
+          <!-- Tab: Why -->
+          <template if:true={isReason}>
+            <div class="tab-pane">
+              <p class="reason-body">{result.reason}</p>
+            </div>
+          </template>
+
+          <!-- Tab: History (score timeline) -->
+          <template if:true={isHistory}>
+            <div class="tab-pane history-pane">
+              <template if:true={hasHistory}>
+                <div class="history-chart">
+                  <template for:each={scoreHistory} for:item="h">
+                    <div key={h.Id} class="history-bar-row">
+                      <div class="history-date">{h.formattedDate}</div>
+                      <div class="history-bar-wrap">
+                        <div class={h.barClass} >style={h.barStyle}</div>
+                      </div>
+                      <div class={h.labelClass}>{h.Score_Label__c}</div>
+                    </div>
+                  </template>
+                </div>
+              </template>
+              <template if:false={hasHistory}>
+                <p class="no-history">No previous scores — this is the first qualification.</p>
+              </template>
+            </div>
+          </template>
+
+        </div>
+      </template>
+
+      <!-- Error state -->
+      <template if:true={errorMessage}>
+        <div class="error-banner">
+          <span class="error-icon">⚠</span>
+          <span>{errorMessage}</span>
+        </div>
+      </template>
+
+    </div>
+  </lightning-card>
+</template>
